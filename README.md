@@ -129,6 +129,37 @@ Run:
   -PhoneCountryCode "+1"
 ```
 
+## Run the Browser App
+
+The browser app lets users enter locations, keywords, result depth, and excluded
+domains from a web page. It runs the same discovery, enrichment, and cleaning
+pipeline, shows cleaned results page by page, and can download the cleaned file
+as CSV or Excel.
+
+Start it:
+
+```powershell
+cd "C:\path\to\standard-lead-generator"
+$env:SCRAPEDO_TOKEN="your_real_token"
+python web_app.py
+```
+
+Open:
+
+```text
+http://127.0.0.1:8765
+```
+
+The token can be set in PowerShell, or typed into the web form for a single
+run. Job data is saved under:
+
+```text
+runs/
+```
+
+The web app is intentionally built with Python's standard library so a frontend
+developer can replace the UI without changing the pipeline behavior.
+
 Use `10` results per query for a low-credit pilot. Increase to `20`, `30`, or
 `50` only after checking quality and remaining credits.
 
@@ -249,4 +280,3 @@ tokens, or secret files are staged.
 Use public business contact information responsibly. Follow applicable privacy,
 anti-spam, website terms, import/export, and marketing regulations in each
 target jurisdiction.
-

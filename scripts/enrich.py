@@ -20,7 +20,7 @@ SCRAPEDO_TOKEN = os.getenv("SCRAPEDO_TOKEN", "").strip()
 MAX_PAGES_PER_WEBSITE = int(os.getenv("MAX_PAGES_PER_WEBSITE", "8") or "8")
 REQUEST_DELAY_SECONDS = float(os.getenv("REQUEST_DELAY_SECONDS", "1.5") or "1.5")
 MAX_HTML_BYTES = int(os.getenv("MAX_HTML_BYTES", "1500000") or "1500000")
-PHONE_COUNTRY_CODE = os.getenv("PHONE_COUNTRY_CODE", "+1").strip()
+PHONE_COUNTRY_CODE = os.getenv("PHONE_COUNTRY_CODE", "Auto").strip() or "Auto"
 DIRECT_CONNECT_TIMEOUT = float(os.getenv("DIRECT_CONNECT_TIMEOUT", "10") or "10")
 DIRECT_READ_TIMEOUT = float(os.getenv("DIRECT_READ_TIMEOUT", "15") or "15")
 SCRAPEDO_TIMEOUT = float(os.getenv("SCRAPEDO_TIMEOUT", "30") or "30")
@@ -54,6 +54,78 @@ CONTACT_KEYWORDS = [
     "stockists",
     "where to buy",
 ]
+
+COUNTRY_PHONE_CODES = {
+    "afghanistan": "+93", "albania": "+355", "algeria": "+213", "andorra": "+376",
+    "angola": "+244", "anguilla": "+1", "antigua and barbuda": "+1", "argentina": "+54",
+    "armenia": "+374", "aruba": "+297", "australia": "+61", "austria": "+43",
+    "azerbaijan": "+994", "bahamas": "+1", "bahrain": "+973", "bangladesh": "+880",
+    "barbados": "+1", "belarus": "+375", "belgium": "+32", "belize": "+501",
+    "benin": "+229", "bermuda": "+1", "bhutan": "+975", "bolivia": "+591",
+    "bosnia and herzegovina": "+387", "bosnia": "+387", "botswana": "+267", "brazil": "+55",
+    "brunei": "+673", "bulgaria": "+359", "burkina faso": "+226", "burundi": "+257",
+    "cambodia": "+855", "cameroon": "+237", "canada": "+1", "cape verde": "+238",
+    "cayman islands": "+1", "central african republic": "+236", "chad": "+235", "chile": "+56",
+    "china": "+86", "colombia": "+57", "comoros": "+269", "congo": "+242",
+    "costa rica": "+506", "croatia": "+385", "cuba": "+53", "curacao": "+599",
+    "cyprus": "+357", "czech republic": "+420", "czechia": "+420",
+    "democratic republic of the congo": "+243", "denmark": "+45", "djibouti": "+253",
+    "dominica": "+1", "dominican republic": "+1", "ecuador": "+593", "egypt": "+20",
+    "el salvador": "+503", "equatorial guinea": "+240", "eritrea": "+291", "estonia": "+372",
+    "eswatini": "+268", "swaziland": "+268", "ethiopia": "+251", "fiji": "+679",
+    "finland": "+358", "france": "+33", "gabon": "+241", "gambia": "+220",
+    "georgia": "+995", "germany": "+49", "ghana": "+233", "gibraltar": "+350",
+    "greece": "+30", "grenada": "+1", "guatemala": "+502", "guinea": "+224",
+    "guinea bissau": "+245", "guyana": "+592", "haiti": "+509", "honduras": "+504",
+    "hong kong": "+852", "hungary": "+36", "iceland": "+354", "india": "+91",
+    "indonesia": "+62", "iran": "+98", "iraq": "+964", "ireland": "+353",
+    "israel": "+972", "italy": "+39", "ivory coast": "+225", "cote d ivoire": "+225",
+    "jamaica": "+1", "japan": "+81", "jordan": "+962", "kazakhstan": "+7",
+    "kenya": "+254", "kuwait": "+965", "kyrgyzstan": "+996", "laos": "+856",
+    "latvia": "+371", "lebanon": "+961", "lesotho": "+266", "liberia": "+231",
+    "libya": "+218", "liechtenstein": "+423", "lithuania": "+370", "luxembourg": "+352",
+    "macau": "+853", "madagascar": "+261", "malawi": "+265", "malaysia": "+60",
+    "maldives": "+960", "mali": "+223", "malta": "+356", "mauritania": "+222",
+    "mauritius": "+230", "mexico": "+52", "moldova": "+373", "monaco": "+377",
+    "mongolia": "+976", "montenegro": "+382", "morocco": "+212", "mozambique": "+258",
+    "myanmar": "+95", "burma": "+95", "namibia": "+264", "nepal": "+977",
+    "netherlands": "+31", "new zealand": "+64", "nicaragua": "+505", "niger": "+227",
+    "nigeria": "+234", "north macedonia": "+389", "norway": "+47", "oman": "+968",
+    "pakistan": "+92", "panama": "+507", "papua new guinea": "+675", "paraguay": "+595",
+    "peru": "+51", "philippines": "+63", "poland": "+48", "portugal": "+351",
+    "puerto rico": "+1", "qatar": "+974", "romania": "+40", "russia": "+7",
+    "rwanda": "+250", "saint kitts and nevis": "+1", "saint lucia": "+1",
+    "saint vincent and the grenadines": "+1", "samoa": "+685", "san marino": "+378",
+    "saudi arabia": "+966", "senegal": "+221", "serbia": "+381", "seychelles": "+248",
+    "sierra leone": "+232", "singapore": "+65", "slovakia": "+421", "slovenia": "+386",
+    "somalia": "+252", "south africa": "+27", "south korea": "+82", "korea": "+82",
+    "south sudan": "+211", "spain": "+34", "sri lanka": "+94", "sudan": "+249",
+    "suriname": "+597", "sweden": "+46", "switzerland": "+41", "syria": "+963",
+    "taiwan": "+886", "tajikistan": "+992", "tanzania": "+255", "thailand": "+66",
+    "togo": "+228", "trinidad and tobago": "+1", "tunisia": "+216", "turkey": "+90",
+    "turkmenistan": "+993", "uganda": "+256", "ukraine": "+380",
+    "united arab emirates": "+971", "uae": "+971", "united kingdom": "+44",
+    "uk": "+44", "u.k.": "+44", "great britain": "+44", "england": "+44",
+    "scotland": "+44", "wales": "+44", "northern ireland": "+44",
+    "united states": "+1", "usa": "+1", "u.s.a": "+1", "u.s.": "+1",
+    "us": "+1", "america": "+1", "uruguay": "+598", "uzbekistan": "+998",
+    "venezuela": "+58", "vietnam": "+84", "viet nam": "+84", "yemen": "+967",
+    "zambia": "+260", "zimbabwe": "+263",
+}
+
+
+def phone_code_for_location(location: str) -> str:
+    configured = PHONE_COUNTRY_CODE.strip()
+    if configured and configured.lower() not in {"auto", "automatic"}:
+        return configured if configured.startswith("+") else f"+{configured}"
+
+    text = re.sub(r"[^a-z0-9\s.]+", " ", str(location).lower())
+    text = re.sub(r"\s+", " ", text).strip()
+    for name, code in sorted(COUNTRY_PHONE_CODES.items(), key=lambda item: len(item[0]), reverse=True):
+        if re.search(rf"(^|\s){re.escape(name)}($|\s)", text):
+            return code
+
+    return "+1"
 
 BAD_EMAIL_TERMS = [
     "example",
@@ -229,17 +301,17 @@ def extract_emails(html: str) -> List[str]:
     return emails
 
 
-def normalize_phone(phone: str) -> Optional[str]:
+def normalize_phone(phone: str, phone_country_code: str) -> Optional[str]:
     digits = re.sub(r"\D", "", phone)
-    country_digits = re.sub(r"\D", "", PHONE_COUNTRY_CODE)
+    country_digits = re.sub(r"\D", "", phone_country_code)
 
     if country_digits and digits.startswith(country_digits) and len(digits) > 10:
         digits = digits[len(country_digits):]
 
-    if PHONE_COUNTRY_CODE == "+91" and len(digits) == 11 and digits.startswith("0"):
+    if phone_country_code != "+1" and len(digits) == 11 and digits.startswith("0"):
         digits = digits[1:]
 
-    if PHONE_COUNTRY_CODE == "+91" and len(digits) > 10:
+    if phone_country_code == "+91" and len(digits) > 10:
         digits = digits[-10:]
 
     if len(digits) != 10:
@@ -248,10 +320,10 @@ def normalize_phone(phone: str) -> Optional[str]:
     if len(set(digits)) <= 2:
         return None
 
-    return f"{PHONE_COUNTRY_CODE}{digits}"
+    return f"{phone_country_code}{digits}"
 
 
-def extract_phones_and_whatsapp(html: str) -> Tuple[List[str], List[str]]:
+def extract_phones_and_whatsapp(html: str, phone_country_code: str) -> Tuple[List[str], List[str]]:
     try:
         soup = BeautifulSoup(html, "html.parser")
     except Exception:
@@ -268,7 +340,7 @@ def extract_phones_and_whatsapp(html: str) -> Tuple[List[str], List[str]]:
 
     phones = []
     for phone in raw_phones:
-        phone = normalize_phone(phone)
+        phone = normalize_phone(phone, phone_country_code)
         if phone and phone not in phones:
             phones.append(phone)
 
@@ -283,7 +355,7 @@ def extract_phones_and_whatsapp(html: str) -> Tuple[List[str], List[str]]:
             continue
 
         if href_lower.startswith("tel:") and "whatsapp" in a.get_text(" ").lower():
-            phone = normalize_phone(href)
+            phone = normalize_phone(href, phone_country_code)
             if phone and phone not in whatsapp:
                 whatsapp.append(phone)
 
@@ -334,7 +406,7 @@ def discover_contact_pages(base_url: str, html: str) -> List[str]:
     return pages
 
 
-def enrich_website(website: str) -> Dict[str, str]:
+def enrich_website(website: str, phone_country_code: str) -> Dict[str, str]:
     website = normalize_url(website)
     if not website:
         return {
@@ -390,7 +462,7 @@ def enrich_website(website: str) -> Dict[str, str]:
         checked_pages.append(page)
 
         emails = extract_emails(html)
-        phones, whatsapp = extract_phones_and_whatsapp(html)
+        phones, whatsapp = extract_phones_and_whatsapp(html, phone_country_code)
         page_socials = extract_social_links(html)
 
         for email in emails:
@@ -553,7 +625,9 @@ def main() -> None:
 
         domain = str(row.get("Domain", "")).strip()
         state = str(row.get("State", "")).strip()
+        location = str(row.get("Location", "") or state).strip()
         website = str(row.get("Website", "")).strip()
+        row_phone_country_code = phone_code_for_location(f"{state} {location}")
 
         if not domain and website:
             domain = domain_from_url(website)
@@ -573,9 +647,10 @@ def main() -> None:
         else:
             print(f"[{row_number}/{len(df)}] Enriching {domain or website}")
 
-        enriched = enrich_website(website)
+        enriched = enrich_website(website, row_phone_country_code)
         output_row = row.to_dict()
         output_row.update(enriched)
+        output_row["Phone_Country_Code"] = row_phone_country_code
         output_row["Enriched_At"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         enriched_rows.append(output_row)
         done_domains.add(domain)

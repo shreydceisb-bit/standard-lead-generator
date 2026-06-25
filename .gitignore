@@ -6,6 +6,8 @@
 # Generated lead data
 outputs/*
 !outputs/.gitkeep
+runs/*
+!runs/.gitkeep
 *.log
 
 # Python
@@ -19,4 +21,3 @@ venv/
 .idea/
 .DS_Store
 Thumbs.db
-
